@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Interactive Storybook</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #111;
+        color: #eee;
+        padding: 20px;
+        max-width: 800px;
+        margin: auto;
+    }
+
+    h1 {
+        text-align: center;
+    }
+
+    #story {
+        margin-top: 20px;
+        font-size: 20px;
+        line-height: 1.6;
+        padding: 20px;
+        background: #1e1e1e;
+        border-radius: 10px;
+        min-height: 200px;
+    }
+
+    .highlight {
+        background: yellow;
+        color: black;
+        padding: 2px 4px;
+        border-radius: 4px;
+    }
+
+    .controls {
+        margin-top: 20px;
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    button {
+        padding: 10px 15px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        background: #333;
+        color: white;
+    }
+
+    button:hover {
+        background: #555;
+    }
+</style>
+</head>
+<body>
+
+<h1>📖 Voice Storybook</h1>
+
+<div id="story"></div>
+
+<div class="controls">
+    <button onclick="prevChapter()">⬅ Prev</button>
+    <button onclick="startReading()">▶ Play</button>
+    <button onclick="pauseReading()">⏸ Pause</button>
+    <button onclick="nextChapter()">Next ➡</button>
+</div>
+
+<script>
+const story = [
+    {
+        title: "Chapter 1: The Beginning",
+        text: "You wake up in a dark forest. The air is cold. You hear distant footsteps behind you. Something is watching."
+    },
+    {
+        title: "Chapter 2: The Path",
+        text: "You follow a narrow path through the trees. The sound of footsteps fades, but now you hear whispers in the wind."
+    },
+    {
+        title: "Chapter 3: The Choice",
+        text: "You reach a fork in the road. One path leads to a glowing light. The other disappears into complete darkness."
+    }
+];
+
+let currentChapter = 0;
+let sentences = [];
+let sentenceIndex = 0;
+let utterance = null;
+let isPaused = false;
+
+function renderChapter() {
+    const chapter = story[currentChapter];
+    document.getElementById("story").innerHTML =
+        `<h2>${chapter.title}</h2><p id="text"></p>`;
+
+    sentences = chapter.text.match(/[^\.\!\?]+[\.\!\?]+/g) || [chapter.text];
+    sentenceIndex = 0;
+
+    displaySentences();
+}
+
+function displaySentences() {
+    const container = document.getElementById("text");
+    container.innerHTML = "";
+
+    sentences.forEach((s, i) => {
+        const span = document.createElement("span");
+        span.textContent = s + " ";
+        span.id = "s" + i;
+        container.appendChild(span);
+    });
+}
+
+function speakSentence(index) {
+    if (index >= sentences.length) return;
+
+    const text = sentences[index];
+    highlight(index);
+
+    utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 1;
+
+    utterance.onend = () => {
+        if (!isPaused) {
+            sentenceIndex++;
+            speakSentence(sentenceIndex);
+        }
+    };
+
+    speechSynthesis.speak(utterance);
+}
+
+function highlight(index) {
+    sentences.forEach((_, i) => {
+        const el = document.getElementById("s" + i);
+        if (el) el.classList.remove("highlight");
+    });
+
+    const active = document.getElementById("s" + index);
+    if (active) active.classList.add("highlight");
+}
+
+function startReading() {
+    isPaused = false;
+    speechSynthesis.cancel();
+    speakSentence(sentenceIndex);
+}
+
+function pauseReading() {
+    isPaused = true;
+    speechSynthesis.cancel();
+}
+
+function nextChapter() {
+    if (currentChapter < story.length - 1) {
+        currentChapter++;
+        speechSynthesis.cancel();
+        renderChapter();
+    }
+}
+
+function prevChapter() {
+    if (currentChapter > 0) {
+        currentChapter--;
+        speechSynthesis.cancel();
+        renderChapter();
+    }
+}
+
+renderChapter();
+</script>
+
+</body>
+</html>
